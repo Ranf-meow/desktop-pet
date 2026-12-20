@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title></title>
+  <link rel="stylesheet" href="pet.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Floating Speech Bubble (Daily Chat replies, reminders & status) -->
+    <div id="bubble-wrap" class="interactive hidden">
+      <div id="bubble">
+        <button id="btn-bubble-close" title="關閉泡泡">✕</button>
+        <div id="bubble-text"></div>
+      </div>
+      <div id="bubble-tail"></div>
+    </div>
+
+    <!-- Transparent Video Character Stage -->
+    <div id="pet-stage">
+      <video id="vid-idle" class="pet-video active" src="../../待機透明動畫.webm" muted playsinline loop preload="auto"></video>
+      <video id="vid-wake" class="pet-video" src="../../醒來透明動畫.webm" muted playsinline preload="auto"></video>
+      <video id="vid-work" class="pet-video" src="../../工作透明動畫.webm" muted playsinline loop preload="auto"></video>
+      <video id="vid-milestone" class="pet-video" src="../../里程碑透明動畫.webm" muted playsinline preload="auto"></video>
+
+      <!-- Live State Pill (shown when waking/working/milestone) -->
+      <div id="state-pill" class="hidden">
+        <span class="dot"></span>
+        <span id="state-label">待機中</span>
+      </div>
+
+      <!-- Subtle Size Indicator Pill (only shown briefly while resizing) -->
+      <div id="size-pill" class="hidden">260 px</div>
+    </div>
+
+    <!-- Bottom Default Dock: Quick Chat Bar + Command Button -->
+    <div id="pet-dock" class="interactive">
+      <div class="chat-pill">
+        <input
+          id="quick-chat-input"
+          type="text"
+          autocomplete="off"
+          placeholder="聊天或直接下指令…"
+        />
+        <button id="btn-quick-send" class="dock-send-btn" title="送出聊天 (Enter)">➤</button>
+      </div>
+      <button id="btn-command" class="cmd-btn" title="開啟電腦指令視窗">⚡指令</button>
+      <button id="btn-settings" class="gear-btn" title="設定模型、語氣與桌寵">⚙️</button>
+    </div>
+  </div>
+
+  <script src="pet.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# User secrets, API keys, personal chat history, reminders & screenshots
+data/
+
+# Voice pack audio files (excluded by request; keep folder guide)
+sound/*
+!sound/README.md
+
+# Unused legacy source / auto-converted videos (app uses root *透明動畫.webm)
+*.mp4
+assets/videos/
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

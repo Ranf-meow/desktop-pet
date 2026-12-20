@@ -1,0 +1,14 @@
+{
+  "name": "yuno-ai-pet",
+  "version": "1.0.0",
+  "description": "Yuno AI Desktop Pet - Antigravity-style AI Assistant with Computer Control & Custom Persona",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "convert-videos": "py -3.12 scripts/convert_videos.py"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

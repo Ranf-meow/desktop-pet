@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>Yuno AI 桌寵控制台</title>
+  <link rel="stylesheet" href="chat.css" />
+</head>
+<body>
+  <div id="shell">
+    <!-- Custom Draggable Header -->
+    <header id="titlebar">
+      <div class="brand">
+        <img src="../../assets/icon.png" alt="Yuno" class="avatar" />
+        <div class="brand-info">
+          <div class="brand-row">
+            <span id="header-pet-name" class="pet-name">Yuno</span>
+            <span id="header-state-badge" class="state-badge state-idle">待機中</span>
+          </div>
+          <div id="header-model-info" class="model-sub">Gemini · gemini-3.5-flash-lite</div>
+        </div>
+      </div>
+      <div class="window-actions">
+        <button id="btn-new-chat" class="icon-btn" title="清除對話紀錄">🗑️</button>
+        <button id="btn-open-settings" class="icon-btn" title="設定模型、語氣與桌寵">⚙️</button>
+        <button id="btn-hide" class="icon-btn close-btn" title="縮小至桌寵（ESC）">✕</button>
+      </div>
+    </header>
+
+    <!-- API Key Missing Banner -->
+    <div id="setup-banner" class="setup-banner hidden">
+      <span>⚠️ 尚未設定 AI API Key（或本地端點），設定後即可聊天與控制電腦！</span>
+      <button id="btn-quick-setup" class="banner-btn">前往設定</button>
+    </div>
+
+    <!-- Chat Messages Viewport -->
+    <main id="chat-scroll">
+      <div id="empty-state" class="empty-state">
+        <img src="../../assets/icon.png" alt="Yuno" class="welcome-avatar" />
+        <h2 id="welcome-title">⚡ Yuno 電腦指令控制台</h2>
+        <p id="welcome-desc">在這裡下達完整電腦控制指令：執行終端機、整理與編輯檔案、截圖分析畫面、操控滑鼠鍵盤！平常聊天或設提醒可以直接在桌寵下方聊天欄輸入喔～</p>
+        <div class="quick-chips">
+          <button class="chip" data-prompt="幫我截圖看看我目前螢幕上有什麼">📸 看看我的螢幕</button>
+          <button class="chip" data-prompt="幫我列出桌面資料夾裡有哪些檔案">📂 檢視桌面檔案</button>
+          <button class="chip" data-prompt="幫我查看這台電腦目前的系統與記憶體狀態">💻 系統狀態檢查</button>
+          <button class="chip" data-prompt="幫我開啟記事本並在裡面輸入一段今日待辦清單">📝 開啟程式並輸入</button>
+        </div>
+      </div>
+
+      <div id="messages-list"></div>
+      <div id="live-turn-area"></div>
+    </main>
+
+    <!-- Composer Area -->
+    <footer id="composer-wrap">
+      <div id="attachment-preview" class="attachment-preview hidden">
+        <img id="attachment-thumb" src="" alt="Screenshot" />
+        <div class="attachment-meta">
+          <span class="attachment-title">已附上目前螢幕截圖</span>
+          <span id="attachment-dim" class="attachment-sub"></span>
+        </div>
+        <button id="btn-remove-attachment" class="icon-btn small" title="移除截圖">✕</button>
+      </div>
+
+      <div class="composer-box">
+        <button id="btn-attach-screen" class="tool-attach-btn" title="擷取目前螢幕畫面並附上">📸</button>
+        <textarea id="chat-input" rows="1" placeholder="輸入要 Yuno 執行的電腦指令… (Enter 送出，Shift+Enter 換行)"></textarea>
+        <button id="btn-send" class="send-btn" title="送出">➤</button>
+        <button id="btn-stop" class="stop-btn hidden" title="停止執行">⏹</button>
+      </div>
+    </footer>
+
+    <!-- Settings Overlay Modal -->
+    <div id="settings-overlay" class="settings-overlay hidden">
+      <div class="settings-panel">
+        <div class="settings-header">
+          <h3>⚙️ 桌寵與 AI 偏好設定</h3>
+          <button id="btn-close-settings" class="icon-btn">✕</button>
+        </div>
+
+        <nav class="settings-tabs">
+          <button class="tab-btn active" data-tab="ai">🧠 AI 模型</button>
+          <button class="tab-btn" data-tab="persona">🎀 角色語氣</button>
+          <button class="tab-btn" data-tab="user">👤 使用者</button>
+          <button class="tab-btn" data-tab="control">🛡️ 電腦控制</button>
+          <button class="tab-btn" data-tab="pet">✨ 桌寵外觀</button>
+        </nav>
+
+        <div class="settings-body">
+          <!-- TAB 1: AI MODEL -->
+          <section class="tab-pane active" data-pane="ai">
+            <div class="field">
+              <label>AI 服務供應商</label>
+              <div class="provider-grid" id="provider-grid">
+                <button type="button" class="provider-card" data-provider="gemini">
+                  <strong>Gemini</strong>
+                  <span>Google AI Studio</span>
+                </button>
+                <button type="button" class="provider-card" data-provider="openai">
+                  <strong>OpenAI</strong>
+                  <span>GPT-4o / 4.1</span>
+                </button>
+                <button type="button" class="provider-card" data-provider="anthropic">
+                  <strong>Claude</strong>
+                  <span>Anthropic API</span>
+                </button>
+                <button type="button" class="provider-card" data-provider="compatible">
+                  <strong>相容端點</strong>
+                  <span>Ollama / DeepSeek</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Gemini Fields -->
+            <div class="provider-section" data-provider-fields="gemini">
+              <div class="field">
+                <label>Gemini API Key</label>
+                <div class="secret-row">
+                  <input id="cfg-gemini-key" type="password" placeholder="AIza..." />
+                  <button type="button" class="eye-btn" data-target="cfg-gemini-key">👁️</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>模型名稱</label>
+                <input id="cfg-gemini-model" type="text" placeholder="gemini-3.5-flash-lite" />
+                <div class="preset-chips">
+                  <button type="button" class="mini-chip" data-fill="cfg-gemini-model" data-val="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-gemini-model" data-val="gemini-3.5-flash">gemini-3.5-flash</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-gemini-model" data-val="gemini-3.5-pro">gemini-3.5-pro</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-gemini-model" data-val="gemini-2.5-pro">gemini-2.5-pro</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>備用模型（選填：主模型 503 塞車時自動切換；留空則自動挑選可用模型）</label>
+                <input id="cfg-gemini-fallback" type="text" placeholder="留空 = 自動偵測並切換可用備用模型" />
+              </div>
+            </div>
+
+            <!-- OpenAI Fields -->
+            <div class="provider-section hidden" data-provider-fields="openai">
+              <div class="field">
+                <label>OpenAI API Key</label>
+                <div class="secret-row">
+                  <input id="cfg-openai-key" type="password" placeholder="sk-..." />
+                  <button type="button" class="eye-btn" data-target="cfg-openai-key">👁️</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>模型名稱</label>
+                <input id="cfg-openai-model" type="text" placeholder="gpt-4o" />
+                <div class="preset-chips">
+                  <button type="button" class="mini-chip" data-fill="cfg-openai-model" data-val="gpt-4o">gpt-4o</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-openai-model" data-val="gpt-4.1">gpt-4.1</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-openai-model" data-val="gpt-4.1-mini">gpt-4.1-mini</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Anthropic Fields -->
+            <div class="provider-section hidden" data-provider-fields="anthropic">
+              <div class="field">
+                <label>Anthropic API Key</label>
+                <div class="secret-row">
+                  <input id="cfg-anthropic-key" type="password" placeholder="sk-ant-..." />
+                  <button type="button" class="eye-btn" data-target="cfg-anthropic-key">👁️</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>模型名稱</label>
+                <input id="cfg-anthropic-model" type="text" placeholder="claude-sonnet-4-20250514" />
+                <div class="preset-chips">
+                  <button type="button" class="mini-chip" data-fill="cfg-anthropic-model" data-val="claude-sonnet-4-20250514">claude-sonnet-4</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-anthropic-model" data-val="claude-3-7-sonnet-latest">claude-3.7-sonnet</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-anthropic-model" data-val="claude-3-5-haiku-latest">claude-3.5-haiku</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- OpenAI Compatible Fields -->
+            <div class="provider-section hidden" data-provider-fields="compatible">
+              <div class="field">
+                <label>Base URL（OpenAI 相容端點）</label>
+                <input id="cfg-compat-url" type="text" placeholder="http://localhost:11434/v1" />
+                <div class="preset-chips">
+                  <button type="button" class="mini-chip" data-fill="cfg-compat-url" data-val="http://localhost:11434/v1">Ollama 本地</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-compat-url" data-val="http://localhost:1234/v1">LM Studio</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-compat-url" data-val="https://api.deepseek.com/v1">DeepSeek</button>
+                  <button type="button" class="mini-chip" data-fill="cfg-compat-url" data-val="https://openrouter.ai/api/v1">OpenRouter</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>API Key（本地 Ollama 可留空）</label>
+                <div class="secret-row">
+                  <input id="cfg-compat-key" type="password" placeholder="選填" />
+                  <button type="button" class="eye-btn" data-target="cfg-compat-key">👁️</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>模型名稱</label>
+                <input id="cfg-compat-model" type="text" placeholder="qwen2.5:14b" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>創意度 (Temperature)：<span id="val-temp">0.7</span></label>
+                <input id="cfg-temp" type="range" min="0" max="1.5" step="0.1" value="0.7" />
+              </div>
+              <div class="field">
+                <label>單次最大自動步數</label>
+                <input id="cfg-max-steps" type="number" min="1" max="30" value="15" />
+              </div>
+            </div>
+
+            <div class="test-row">
+              <button type="button" id="btn-test-conn" class="secondary-btn">🔌 測試模型連線</button>
+              <button type="button" id="btn-fetch-models" class="secondary-btn">🔄 讀取可用模型</button>
+              <span id="test-result" class="test-result"></span>
+            </div>
+            <div id="fetched-models-wrap" class="field hidden">
+              <label>此 API Key 可用的模型（點擊套用）</label>
+              <div id="fetched-models-chips" class="preset-chips"></div>
+            </div>
+          </section>
+
+          <!-- TAB 2: PERSONA & TONE -->
+          <section class="tab-pane" data-pane="persona">
+            <div class="field-row">
+              <div class="field">
+                <label>桌寵名字</label>
+                <input id="cfg-pet-name" type="text" placeholder="Yuno" />
+              </div>
+              <div class="field">
+                <label>回覆長度</label>
+                <select id="cfg-reply-length">
+                  <option value="short">簡短精悍</option>
+                  <option value="medium">適中自然</option>
+                  <option value="detailed">詳細完整</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>語氣預設模板</label>
+              <div id="tone-preset-grid" class="tone-grid"></div>
+            </div>
+
+            <div class="field">
+              <label>自訂人設 / 額外語氣補充（會與上方模板結合）</label>
+              <textarea id="cfg-custom-prompt" rows="4" placeholder="例如：句尾偶爾加「哼哼」、喜歡聊動漫與寫程式、對熬夜會碎碎念…"></textarea>
+            </div>
+
+            <div class="field">
+              <label>呼叫醒來時的招呼語（顯示在桌寵氣泡）</label>
+              <input id="cfg-wake-greeting" type="text" placeholder="唔…找我有事嗎？" />
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-item">
+                <input id="cfg-use-emoji" type="checkbox" checked />
+                <span>允許回覆中使用表情符號 / 顏文字</span>
+              </label>
+              <label class="toggle-item">
+                <input id="cfg-milestone-chat" type="checkbox" />
+                <span>純日常聊天回覆後也播放「里程碑動畫」（預設僅完成電腦指令時播放）</span>
+              </label>
+            </div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+
+            <div class="field">
+              <label>💭 自言自語與互動碎念（待機自動說一句，夜行性會隨早晚調整語氣）</label>
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input id="cfg-st-enabled" type="checkbox" checked />
+                  <span>啟用待機自言自語（絕不蓋掉重要提醒）</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-st-interact" type="checkbox" checked />
+                  <span>點擊、連點與拖曳桌寵時說出互動台詞</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-st-window" type="checkbox" checked />
+                  <span>👀 視窗情境感知互動（依目前開啟的程式／遊戲／影片自然搭話，純本機不截圖、不耗 API）</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-st-ai" type="checkbox" />
+                  <span>偶爾用 AI 動態生成新鮮自言自語（關閉則全程使用內建 130+ 句台詞庫，不消耗 API 額度）</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>最短間隔（分鐘）</label>
+                <input id="cfg-st-min" type="number" min="0.5" max="60" step="0.5" value="1" />
+              </div>
+              <div class="field">
+                <label>最長間隔（分鐘）</label>
+                <input id="cfg-st-max" type="number" min="0.5" max="120" step="0.5" value="3" />
+              </div>
+            </div>
+
+            <div class="test-row">
+              <button type="button" id="btn-test-selftalk" class="secondary-btn">💭 立刻說一句自言自語</button>
+            </div>
+          </section>
+
+          <!-- TAB 3: USER SETTINGS -->
+          <section class="tab-pane" data-pane="user">
+            <div class="field-row">
+              <div class="field">
+                <label>桌寵怎麼稱呼你</label>
+                <input id="cfg-user-nickname" type="text" placeholder="主人 / Ranf / 你的暱稱" />
+              </div>
+              <div class="field">
+                <label>主要對話語言</label>
+                <select id="cfg-user-lang">
+                  <option value="繁體中文">繁體中文</option>
+                  <option value="English">English</option>
+                  <option value="日本語">日本語</option>
+                  <option value="自動跟隨使用者輸入語言">自動跟隨</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>關於你（興趣、職業、作息、偏好等）</label>
+              <textarea id="cfg-user-bio" rows="3" placeholder="例如：我是前端工程師，平常喜歡打遊戲跟看動畫，常用 VS Code 與 Chrome…"></textarea>
+            </div>
+
+            <div class="field">
+              <label>給桌寵的專屬長期規則</label>
+              <textarea id="cfg-user-instructions" rows="4" placeholder="例如：幫我寫腳本時優先使用 Python 3.12；整理檔案前先列出清單給我確認；晚上 11 點後記得提醒我休息…"></textarea>
+            </div>
+          </section>
+
+          <!-- TAB 4: COMPUTER CONTROL & SAFETY -->
+          <section class="tab-pane" data-pane="control">
+            <div class="field">
+              <label>電腦控制安全確認模式</label>
+              <div class="radio-stack">
+                <label class="radio-card">
+                  <input type="radio" name="safety-mode" value="confirm_risky" />
+                  <div>
+                    <strong>🛡️ 危險指令確認（推薦）</strong>
+                    <p>讀取檔案、查看資料夾、截圖會自動執行；執行 PowerShell、修改檔案、操控滑鼠鍵盤前會跳出按鈕請你確認。</p>
+                  </div>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="safety-mode" value="auto" />
+                  <div>
+                    <strong>⚡ 全自動模式（Antigravity Turbo）</strong>
+                    <p>桌寵會直接全自動執行所有電腦指令與 GUI 操作，無需逐一確認，隨時可按「停止」中止。</p>
+                  </div>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="safety-mode" value="confirm_all" />
+                  <div>
+                    <strong>🔒 全部操作都先確認</strong>
+                    <p>每一個工具呼叫都需要先經過你按下「允許」才會執行。</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>預設工作目錄</label>
+              <input id="cfg-work-dir" type="text" placeholder="C:\Users\..." />
+            </div>
+
+            <div class="field">
+              <label>工具權限開關</label>
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input id="cfg-enable-shell" type="checkbox" checked />
+                  <span>允許執行 PowerShell 終端機指令與開啟應用程式</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-enable-file-write" type="checkbox" checked />
+                  <span>允許建立、修改檔案與寫入剪貼簿</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-enable-gui" type="checkbox" checked />
+                  <span>允許滑鼠點擊、拖曳、鍵盤打字與快捷鍵 GUI 控制</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: PET APPEARANCE & HOTKEY -->
+          <section class="tab-pane" data-pane="pet">
+            <div class="field">
+              <label>桌寵尺寸：<span id="val-pet-size">260</span> px（在角色上滾動滑鼠滾輪也可即時縮放）</label>
+              <input id="cfg-pet-size" type="range" min="140" max="460" step="10" value="260" />
+            </div>
+
+            <div class="field">
+              <label>桌寵不透明度：<span id="val-pet-opacity">100</span>%</label>
+              <input id="cfg-pet-opacity" type="range" min="45" max="100" step="5" value="100" />
+            </div>
+
+            <div class="field">
+              <label>全域呼叫快捷鍵（任何視窗按下即可喚醒桌寵）</label>
+              <input id="cfg-hotkey" type="text" placeholder="Ctrl+Shift+Y" />
+              <div class="preset-chips">
+                <button type="button" class="mini-chip" data-fill="cfg-hotkey" data-val="Ctrl+Shift+Y">Ctrl+Shift+Y</button>
+                <button type="button" class="mini-chip" data-fill="cfg-hotkey" data-val="Ctrl+Alt+Y">Ctrl+Alt+Y</button>
+                <button type="button" class="mini-chip" data-fill="cfg-hotkey" data-val="Alt+Q">Alt+Q</button>
+                <button type="button" class="mini-chip" data-fill="cfg-hotkey" data-val="Alt+Space">Alt+Space</button>
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-item">
+                <input id="cfg-auto-start" type="checkbox" checked />
+                <span>🚀 每次開機登入 Windows 後自動啟動桌寵</span>
+              </label>
+              <label class="toggle-item">
+                <input id="cfg-always-on-top" type="checkbox" checked />
+                <span>桌寵與對話視窗永遠置頂</span>
+              </label>
+              <label class="toggle-item">
+                <input id="cfg-show-bubble" type="checkbox" checked />
+                <span>在桌寵頭上顯示浮動對話氣泡</span>
+              </label>
+            </div>
+
+            <div class="field" style="margin-top: 14px;">
+              <label>🔊 語音包設定（sound/ 資料夾）</label>
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input id="cfg-sound-enabled" type="checkbox" checked />
+                  <span>啟用千石ユノ語音包（點擊／提醒／報時／低電量／錯誤／自言自語通知）</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-sound-clock" type="checkbox" checked />
+                  <span>啟用整點報時語音（0時～23時自動對應播放）</span>
+                </label>
+                <label class="toggle-item">
+                  <input id="cfg-sound-quiet-night" type="checkbox" checked />
+                  <span>深夜時段（00:00～06:00）自動減半音量（鬧鐘提醒除外）</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>語音音量：<span id="val-sound-vol">80</span>%</label>
+              <input id="cfg-sound-vol" type="range" min="0" max="100" step="5" value="80" />
+            </div>
+
+            <div class="field">
+              <label>試聽六類語音</label>
+              <div class="anim-test-row">
+                <button type="button" class="secondary-btn sound-btn" data-sound="wake">👋 點擊 (wake)</button>
+                <button type="button" class="secondary-btn sound-btn" data-sound="alarm">⏰ 提醒 (alarm)</button>
+                <button type="button" class="secondary-btn sound-btn" data-sound="clock">🕐 整點報時 (clock)</button>
+                <button type="button" class="secondary-btn sound-btn" data-sound="notice">💬 自言自語 (notice)</button>
+                <button type="button" class="secondary-btn sound-btn" data-sound="low_battery">🪫 低電量 (low_battery)</button>
+                <button type="button" class="secondary-btn sound-btn" data-sound="error">⚠️ 錯誤 (error)</button>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 14px;">
+              <label>✨ 展示模式（適合錄影發 Threads／介紹給朋友看）</label>
+              <div class="test-row">
+                <button type="button" id="btn-start-showcase" class="primary-btn">🎬 啟動展示模式（自我介紹）</button>
+                <button type="button" id="btn-stop-showcase" class="secondary-btn">⏹ 停止展示</button>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 14px;">
+              <label>🎬 立即預覽四種動畫</label>
+              <div class="anim-test-row">
+                <button type="button" class="secondary-btn anim-btn" data-anim="wake">🌅 醒來動畫</button>
+                <button type="button" class="secondary-btn anim-btn" data-anim="idle">😌 待機動畫</button>
+                <button type="button" class="secondary-btn anim-btn" data-anim="work">💻 工作動畫</button>
+                <button type="button" class="secondary-btn anim-btn" data-anim="milestone">⭐ 里程碑動畫</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="settings-footer">
+          <span id="save-toast" class="save-toast"></span>
+          <div class="footer-btns">
+            <button type="button" id="btn-cancel-settings" class="secondary-btn">取消</button>
+            <button type="button" id="btn-save-settings" class="primary-btn">💾 儲存設定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="chat.js"></script>
+</body>
+</html>

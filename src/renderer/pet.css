@@ -1,0 +1,382 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-user-drag: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Segoe UI', 'Microsoft JhengHei UI', system-ui, sans-serif;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 6px 8px 6px;
+  position: relative;
+}
+
+/* Top Floating Speech Bubble (anchored right above Yuno's head; grows upward cleanly) */
+#bubble-wrap {
+  position: absolute;
+  bottom: calc(var(--pet-size, 260px) + 32px);
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  width: calc(100% - 12px);
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 30;
+  opacity: 1;
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+}
+
+#bubble-wrap.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px) scale(0.96);
+  pointer-events: none;
+}
+
+#bubble {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  background: rgba(16, 11, 24, 0.94);
+  color: #faf0f7;
+  border: 1.5px solid rgba(255, 92, 168, 0.72);
+  border-radius: 15px;
+  padding: 9px 26px 9px 13px;
+  font-size: 12.8px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 16px rgba(255, 92, 168, 0.22);
+  backdrop-filter: blur(12px);
+}
+
+#bubble-wrap.kind-reminder #bubble {
+  border-color: #ffd166;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(255, 209, 102, 0.35);
+}
+
+#bubble-wrap.kind-reminder #bubble-tail {
+  border-right-color: #ffd166;
+  border-bottom-color: #ffd166;
+}
+
+#bubble-wrap.kind-error #bubble {
+  border-color: rgba(255, 107, 125, 0.85);
+  color: #ffc2c9;
+}
+
+#bubble-wrap.kind-error #bubble-tail {
+  border-right-color: rgba(255, 107, 125, 0.85);
+  border-bottom-color: rgba(255, 107, 125, 0.85);
+}
+
+#bubble-wrap.kind-selftalk #bubble {
+  background: rgba(16, 11, 24, 0.86);
+  border-color: rgba(238, 85, 119, 0.5);
+  color: #f0dfea;
+  font-size: 12.2px;
+}
+
+#bubble-wrap.kind-selftalk #bubble-tail {
+  background: rgba(16, 11, 24, 0.86);
+  border-right-color: rgba(238, 85, 119, 0.5);
+  border-bottom-color: rgba(238, 85, 119, 0.5);
+}
+
+#bubble-text {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: strict;
+  max-height: 112px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+#bubble-text::-webkit-scrollbar {
+  width: 4px;
+}
+#bubble-text::-webkit-scrollbar-thumb {
+  background: rgba(255, 92, 168, 0.45);
+  border-radius: 999px;
+}
+
+#btn-bubble-close {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9b5cf;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: all 0.14s ease;
+}
+
+#btn-bubble-close:hover {
+  opacity: 1;
+  background: rgba(255, 92, 168, 0.35);
+  color: #fff;
+}
+
+#bubble-tail {
+  width: 10px;
+  height: 10px;
+  background: rgba(16, 11, 24, 0.94);
+  border-right: 1.5px solid rgba(255, 92, 168, 0.72);
+  border-bottom: 1.5px solid rgba(255, 92, 168, 0.72);
+  transform: rotate(45deg);
+  margin-top: -6px;
+}
+
+/* Character Video Stage */
+#pet-stage {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.26));
+}
+
+#pet-stage.dragging {
+  cursor: grabbing;
+}
+
+.pet-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.pet-video.active {
+  opacity: 1;
+}
+
+/* Live Status Pill */
+#state-pill {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 11, 24, 0.88);
+  border: 1px solid rgba(255, 92, 168, 0.55);
+  color: #ffd7ea;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+#state-pill.hidden {
+  opacity: 0;
+}
+
+#size-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 11, 24, 0.88);
+  border: 1px solid rgba(255, 92, 168, 0.55);
+  color: #ffd7ea;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+#size-pill.hidden {
+  opacity: 0;
+}
+
+#state-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5ca8;
+  box-shadow: 0 0 8px #ff5ca8;
+}
+
+#state-pill.state-work .dot {
+  background: #ff85c0;
+  animation: pulse 1s infinite ease-in-out;
+}
+
+#state-pill.state-milestone .dot {
+  background: #ffd166;
+  box-shadow: 0 0 10px #ffd166;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+/* Bottom Compact Dock: hidden by default, smoothly appears on hover or input focus */
+#pet-dock {
+  width: 248px;
+  max-width: calc(100% - 8px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 4px 5px;
+  border-radius: 12px;
+  background: rgba(16, 11, 24, 0.9);
+  border: 1px solid rgba(255, 92, 168, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), 0 0 12px rgba(255, 92, 168, 0.14);
+  backdrop-filter: blur(12px);
+  z-index: 25;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#app.dock-visible #pet-dock {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.chat-pill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 112, 178, 0.24);
+  border-radius: 8px;
+  padding: 1px 2px 1px 7px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.chat-pill:focus-within {
+  border-color: #ff5ca8;
+  box-shadow: 0 0 0 2px rgba(255, 92, 168, 0.18);
+}
+
+#quick-chat-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11.8px;
+  height: 24px;
+}
+
+#quick-chat-input::placeholder {
+  color: #9e8da8;
+  font-size: 11px;
+}
+
+.dock-send-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(255, 92, 168, 0.24);
+  color: #ffd2e9;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.14s ease;
+}
+
+.dock-send-btn:hover:not(:disabled) {
+  background: #ff5ca8;
+  color: #fff;
+}
+
+.dock-send-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cmd-btn {
+  border: none;
+  background: linear-gradient(135deg, #ff5ca8, #b82d74);
+  color: #fff;
+  font-size: 11.2px;
+  font-weight: 700;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(255, 92, 168, 0.3);
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+.cmd-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.cmd-btn:active {
+  transform: scale(0.95);
+}
+
+.gear-btn {
+  width: 24px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 112, 178, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e9d7eb;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.14s ease;
+}
+
+.gear-btn:hover {
+  background: rgba(255, 92, 168, 0.22);
+  border-color: #ff5ca8;
+}
